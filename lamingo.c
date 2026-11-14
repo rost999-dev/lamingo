@@ -12,7 +12,9 @@
 #ifdef _WIN32
 #include <windows.h>
 #define init_text() do { SetConsoleOutputCP(CP_UTF8);SetConsoleCP(CP_UTF8); } while(0)
+#define run_shell(a) do { sprintf(buf2,"chcp 65001 > nul  && %s",a);strcpy(a,buf2);system(a);} while(0)
 #else
+#define run_shell(a) do {system(a);} while(0)
 #define init_text() do {} while(0)
 #endif
 /* len of the prompt */
@@ -115,7 +117,7 @@ int main(int argc, char *argv[])
 					check(1);
 					check(2);
 					sprintf(buf, "ollama run \"%s\" \"%s\"", cmd(1), cmd(2));
-					system(buf);
+					run_shell(buf);
 					now += 2;
 				}
 			}
@@ -133,7 +135,7 @@ int main(int argc, char *argv[])
 				{
 					check(1);
 					sprintf(buf, "ollama pull \"%s\"", cmd(1));
-					system(buf);
+					run_shell(buf);
 					now += 1;
 				}
 			}
@@ -143,7 +145,7 @@ int main(int argc, char *argv[])
 				{
 					check(1);
 					sprintf(buf, "ollama run \"%s\"", cmd(1));
-					system(buf);
+					run_shell(buf);
 					now += 1;
 				}
 			}
@@ -167,7 +169,7 @@ int main(int argc, char *argv[])
 					check(2);
 					check(3);
 					sprintf(buf, "ollama run \"%s\" \"%s\" > \"%s\"", cmd(1), cmd(2), cmd(3));
-					system(buf);
+					run_shell(buf);
 					now += 3;
 				}
 			}
@@ -204,7 +206,7 @@ int main(int argc, char *argv[])
 				{
 					check(1);
 					sprintf(buf, "ollama rm \"%s\"", cmd(1));
-					system(buf);
+					run_shell(buf);
 					now += 1;
 				}
 			}
@@ -258,7 +260,7 @@ int main(int argc, char *argv[])
 					}
 					sprintf(buf, "ollama run \"%s\" \"%s\" >> %s.lam_chat", cmd(2), buf2, cmd(1));
 					
-					system(buf);
+					run_shell(buf);
 					now += 3;
 				}
 			}
@@ -283,7 +285,7 @@ int main(int argc, char *argv[])
 			}
 			else if_command("help")
 			{
-				printf("LAMINGO commands:\n\nlamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\nlist - show all installed Ollama models (ollama list).\ninstall <model> - download a model from the Ollama registry (ollama pull).\ndelete <model> - remove an installed model (ollama rm).\nstart <model> - run a model in interactive mode (ollama run).\nask <model> <prompt> - send a one-time prompt to the model and print the answer.\ntell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\nset_default <value> - set the $default variable, used in later commands.\nread_file <file> - read a file into the $readed_text variable.\nsh <command> - execute an arbitrary shell command.\nstart_chat <name> <first_message> - create a new chat file <name>.lam_chat with the system prompt and the first user message.\nchat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\nprint_chat <name> - print the full contents of the chat file <name>.lam_chat.\nprint <text> - print text in console\nread - get input and save it in $readed_text\nload <model> <file> - load file in model and ask him(WARNING:can not work on windows beacouse ollama devs have released stdin bug,please use read_file )\nexit - exit the program\nis_running - show you a running models\nshow <model> - show full info about model\nstop <model> - stop running model\nrename <model> <name> - copy and rename model\ncheck_ollama - check an ollama app and break the script if system dont have it\ntest <shell script> -if shell script dont work it break the script\nrun - open ollama\n# - the comment skips the code use # to close\nlog <text> - print text without new line\nset_memory <size> - set memeory size\n\nVariables:\n$default - set by set_default.\n$readed_text - set by read_file, substituted the same way.\n\nNotes:\n- Commands are separated by ';' (semicolon), so a single line can contain a whole pipeline.\n- A script file passed as argv[1] is read line by line; each newline becomes ';'.\n- Chat messages use 'user:' and 'assistant:' prefixes to mark who said what.\n");
+				printf("LAMINGO commands:\n\nlamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\nlist - show all installed Ollama models (ollama list).\ninstall <model> - download a model from the Ollama registry (ollama pull).\ndelete <model> - remove an installed model (ollama rm).\nstart <model> - run a model in interactive mode (ollama run).\nask <model> <prompt> - send a one-time prompt to the model and print the answer.\ntell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\nset_default <value> - set the $default variable, used in later commands.\nread_file <file> - read a file into the $readed_text variable.\nsh <command> - execute an arbitrary shell command.\nstart_chat <name> <first_message> - create a new chat file <name>.lam_chat with the run_shell prompt and the first user message.\nchat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\nprint_chat <name> - print the full contents of the chat file <name>.lam_chat.\nprint <text> - print text in console\nread - get input and save it in $readed_text\nload <model> <file> - load file in model and ask him(WARNING:can not work on windows beacouse ollama devs have released stdin bug,please use read_file )\nexit - exit the program\nis_running - show you a running models\nshow <model> - show full info about model\nstop <model> - stop running model\nrename <model> <name> - copy and rename model\ncheck_ollama - check an ollama app and break the script if run_shell dont have it\ntest <shell script> -if shell script dont work it break the script\nrun - open ollama\n# - the comment skips the code use # to close\nlog <text> - print text without new line\nset_memory <size> - set memeory size\n\nVariables:\n$default - set by set_default.\n$readed_text - set by read_file, substituted the same way.\n\nNotes:\n- Commands are separated by ';' (semicolon), so a single line can contain a whole pipeline.\n- A script file passed as argv[1] is read line by line; each newline becomes ';'.\n- Chat messages use 'user:' and 'assistant:' prefixes to mark who said what.\n");
 			}
 			else if_command("print"){
 				if(cmd(1)!=NULL){
@@ -303,7 +305,7 @@ int main(int argc, char *argv[])
 					check(1);
 					check(2);
 					sprintf(buf, "ollama run \"%s\" < \"%s\"", cmd(1), cmd(2));
-					system(buf);
+					run_shell(buf);
 					now += 2;
 				}
 			}
@@ -326,7 +328,7 @@ int main(int argc, char *argv[])
 				{
 					check(1);
 					sprintf(buf, "ollama stop \"%s\"", cmd(1));
-					system(buf);
+					run_shell(buf);
 					now += 1;
 				}
 			}
@@ -336,7 +338,7 @@ int main(int argc, char *argv[])
 				{
 					check(1);
 					sprintf(buf, "ollama show \"%s\"", cmd(1));
-					system(buf);
+					run_shell(buf);
 					now += 1;
 				}
 			}
@@ -347,7 +349,7 @@ int main(int argc, char *argv[])
 					check(1);
 					check(2);
 					sprintf(buf, "ollama cp \"%s\" \"%s\"", cmd(1), cmd(2));
-					system(buf);
+					run_shell(buf);
 					now += 2;
 				}
 			}
