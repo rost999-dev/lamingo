@@ -9,6 +9,7 @@
 #define BIG 65536
 #define VERY_BIG 130712
 #define check(a) do { if (cmd(a)) { now += (a); if_command("$default") cmd(0) = used; if_command("$readed_text") cmd(0) = from_file; now -= (a); } } while (0)
+#define check_size_file(file) do {fseek(file,0,SEEK_END);file_size=ftell(file);fseek(file,0,SEEK_SET); if(file_size<(text_len-1)){;}else{printf("ERROR:no memory for this file\n");fclose(file);break;}} while(0)
 #ifdef _WIN32
 #include <windows.h>
 #define init_text() do { SetConsoleOutputCP(CP_UTF8);SetConsoleCP(CP_UTF8); } while(0)
@@ -35,9 +36,11 @@ int main(int argc, char *argv[])
 	long int counter;
 	long int now;
 	long int comment;
+	long int file_size;
 	text_len=TEXT_LEN;
 	printf("LAMINGO by rost999-dev\n");
 	input = (char *)malloc(text_len * sizeof(char));
+	file_size=0;
 	if(input==NULL){
 		printf("ERROR:no memory\n");
 		exit(1);
@@ -79,6 +82,7 @@ int main(int argc, char *argv[])
 			f2 = fopen(argv[1], "r");
 			if (f2 != NULL)
 			{
+				check_size_file(f2);
 				strcpy(input, "");
 				while (fgets(buf, text_len, f2))
 				{
@@ -191,6 +195,7 @@ int main(int argc, char *argv[])
 					f = fopen(cmd(1), "r");
 					if (f != NULL)
 					{
+						check_size_file(f);
 						while (fgets(buf, text_len, f))
 						{
 							strcat(from_file, buf);
@@ -245,6 +250,7 @@ int main(int argc, char *argv[])
 					f = fopen(buf, "r");
 					if (f != NULL)
 					{
+						check_size_file(f);
 						while (fgets(buf, text_len, f))
 						{
 							strcat(buf2, buf);
@@ -273,6 +279,7 @@ int main(int argc, char *argv[])
 					f = fopen(buf, "r");
 						if (f != NULL)
 						{
+							check_size_file(f);
 							while (fgets(buf, text_len, f))
 							{
 								strcat(buf2, buf);
