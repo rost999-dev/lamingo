@@ -2,7 +2,7 @@
 
 🦩 LAMINGO
 
-LAMINGO is a lightweight command-line interface (CLI) wrapper for working with local AI models via Ollama.
+LAMINGO is a lightweight command-line interface (DSL) wrapper for working with local AI models via Ollama.
 
 It adds pipelines (via ;), variables, and ready-to-use commands for AI interaction to a standard shell. With LAMINGO, you can ask an AI to write code, save it to a file, read that file, and execute it—all in a single line without restarting the program or manually copying text.
 
