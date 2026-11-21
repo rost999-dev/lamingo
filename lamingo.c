@@ -8,8 +8,9 @@
 #define NORMAL 32768
 #define BIG 65536
 #define VERY_BIG 130712
-#define check(a) do { if (cmd(a)) { now += (a); if_command("$default") cmd(0) = used; if_command("$readed_text") cmd(0) = from_file; now -= (a); } } while (0)
-#define check_size_file(file) do {fseek(file,0,SEEK_END);file_size=ftell(file);fseek(file,0,SEEK_SET); if(file_size<(text_len-1)){;}else{printf("ERROR:no memory for this file\n");fclose(file);break;}} while(0)
+#define check(a) do { if (cmd(a)) { now += (a); if_command("$default") cmd(0) = _default; if_command("$readed_text") cmd(0) = readed_text; now -= (a); } } while (0)
+#define check_size_file(file) do {fseek(file,0,SEEK_END);file_size=ftell(file);fseek(file,0,SEEK_SET); if(file_size<(text_len-1)){;}else{printf("ERROR:no memory for this file\n");fclose(file);exit(1);}} while(0)
+#define reuse_memory(var,type,size) do {var=(type*)realloc(var,(size)*sizeof(type));if(var==NULL){printf("ERROR:no memory\n");exit(1);}} while(0)
 #ifdef _WIN32
 #include <windows.h>
 #define init_text() do { SetConsoleOutputCP(CP_UTF8);SetConsoleCP(CP_UTF8); } while(0)
@@ -28,8 +29,8 @@ int main(int argc, char *argv[])
 	FILE *f2;
 	long int text_len;
 	char *input;
-	char *used;
-	char *from_file;
+	char *_default;
+	char *readed_text;
 	char *command[TEXT_LEN];
 	char *buf;
 	char *buf2;
@@ -37,21 +38,23 @@ int main(int argc, char *argv[])
 	long int now;
 	long int comment;
 	long int file_size;
+	int memory_helper;
 	text_len=TEXT_LEN;
 	printf("LAMINGO by rost999-dev\n");
 	input = (char *)malloc(text_len * sizeof(char));
 	file_size=0;
+	memory_helper=0;
 	if(input==NULL){
 		printf("ERROR:no memory\n");
 		exit(1);
 	}
 	input[0] = '\0';
-	used = (char *)malloc(text_len * sizeof(char));
-	if(used==NULL){
+	_default = (char *)malloc(text_len * sizeof(char));
+	if(_default==NULL){
 		printf("ERROR:no memory\n");
 		exit(1);
 	}
-	used[0] = '\0';
+	_default[0] = '\0';
 	buf = (char *)malloc(text_len * sizeof(char));
 	if(buf==NULL){
 		printf("ERROR:no memory\n");
@@ -64,12 +67,12 @@ int main(int argc, char *argv[])
 		exit(1);
 	}
 	buf2[0] = '\0';
-	from_file = (char *)malloc(text_len * sizeof(char));
-	if(from_file==NULL){
+	readed_text = (char *)malloc(text_len * sizeof(char));
+	if(readed_text==NULL){
 		printf("ERROR:no memory\n");
 		exit(1);
 	}
-	from_file[0] = '\0';
+	readed_text[0] = '\0';
 	memset(command, 0, sizeof(command));
 	while (1)
 	{
@@ -182,7 +185,7 @@ int main(int argc, char *argv[])
 				if (cmd(1) != NULL)
 				{
 					check(1);
-					sprintf(used, "%s", cmd(1));
+					sprintf(_default, "%s", cmd(1));
 					now += 1;
 				}
 			}
@@ -191,14 +194,14 @@ int main(int argc, char *argv[])
 				if (cmd(1) != NULL)
 				{
 					check(1);
-					strcpy(from_file, "");
+					strcpy(readed_text, "");
 					f = fopen(cmd(1), "r");
 					if (f != NULL)
 					{
 						check_size_file(f);
 						while (fgets(buf, text_len, f))
 						{
-							strcat(from_file, buf);
+							strcat(readed_text, buf);
 						}
 						fclose(f);
 					}
@@ -292,7 +295,7 @@ int main(int argc, char *argv[])
 			}
 			else if_command("help")
 			{
-				printf("LAMINGO commands:\n\nlamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\nlist - show all installed Ollama models (ollama list).\ninstall <model> - download a model from the Ollama registry (ollama pull).\ndelete <model> - remove an installed model (ollama rm).\nstart <model> - run a model in interactive mode (ollama run).\nask <model> <prompt> - send a one-time prompt to the model and print the answer.\ntell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\nset_default <value> - set the $default variable, used in later commands.\nread_file <file> - read a file into the $readed_text variable.\nsh <command> - execute an arbitrary shell command.\nstart_chat <name> <first_message> - create a new chat file <name>.lam_chat with the run_shell prompt and the first user message.\nchat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\nprint_chat <name> - print the full contents of the chat file <name>.lam_chat.\nprint <text> - print text in console\nread - get input and save it in $readed_text\nload <model> <file> - load file in model and ask him(WARNING:can not work on windows beacouse ollama devs have released stdin bug,please use read_file )\nexit - exit the program\nis_running - show you a running models\nshow <model> - show full info about model\nstop <model> - stop running model\nrename <model> <name> - copy and rename model\ncheck_ollama - check an ollama app and break the script if run_shell dont have it\ntest <shell script> -if shell script dont work it break the script\nrun - open ollama\n# - the comment skips the code use # to close\nlog <text> - print text without new line\nset_memory <size> - set memeory size\n\nVariables:\n$default - set by set_default.\n$readed_text - set by read_file, substituted the same way.\n\nNotes:\n- Commands are separated by ';' (semicolon), so a single line can contain a whole pipeline.\n- A script file passed as argv[1] is read line by line; each newline becomes ';'.\n- Chat messages use 'user:' and 'assistant:' prefixes to mark who said what.\n");
+				printf("LAMINGO commands:\n\nlamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\nlist - show all installed Ollama models (ollama list).\ninstall <model> - download a model from the Ollama registry (ollama pull).\ndelete <model> - remove an installed model (ollama rm).\nstart <model> - run a model in interactive mode (ollama run).\nask <model> <prompt> - send a one-time prompt to the model and print the answer.\ntell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\nset_default <value> - set the $default variable, _default in later commands.\nread_file <file> - read a file into the $readed_text variable.\nsh <command> - execute an arbitrary shell command.\nstart_chat <name> <first_message> - create a new chat file <name>.lam_chat with the run_shell prompt and the first user message.\nchat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\nprint_chat <name> - print the full contents of the chat file <name>.lam_chat.\nprint <text> - print text in console\nread - get input and save it in $readed_text\nload <model> <file> - load file in model and ask him(WARNING:can not work on windows beacouse ollama devs have released stdin bug,please use read_file )\nexit - exit the program\nis_running - show you a running models\nshow <model> - show full info about model\nstop <model> - stop running model\nrename <model> <name> - copy and rename model\ncheck_ollama - check an ollama app and break the script if run_shell dont have it\ntest <shell script> -if shell script dont work it break the script\nrun - open ollama\n# - the comment skips the code use # to close\nlog <text> - print text without new line\nset_memory <size> - set memory size\ncheck_ollama_and_install - check ollama and if not installed , install it(WARNING:need curl in linux or winget in windows)\nremove <file> - delete the file\nmemory_helper - auto memory on/off\n\nVariables:\n$default - set by set_default.\n$readed_text - set by read_file, substituted the same way.\n\nNotes:\n- Commands are separated by ';' (semicolon), so a single line can contain a whole pipeline.\n- A script file passed as argv[1] is read line by line; each newline becomes ';'.\n- Chat messages use 'user:' and 'assistant:' prefixes to mark who said what.\n");
 			}
 			else if_command("print"){
 				if(cmd(1)!=NULL){
@@ -302,8 +305,8 @@ int main(int argc, char *argv[])
 				}
 			}
 			else if_command("read"){
-				if(fgets(from_file, text_len, stdin)==NULL) continue;
-				from_file[strcspn(from_file,"\n")]=0;
+				if(fgets(readed_text, text_len, stdin)==NULL) continue;
+				readed_text[strcspn(readed_text,"\n")]=0;
 			}
 			else if_command("load")
 			{
@@ -318,8 +321,8 @@ int main(int argc, char *argv[])
 			}
 			else if_command("exit")
 			{
-				free(from_file);
-				free(used);
+				free(readed_text);
+				free(_default);
 				free(buf);
 				free(input);
 				free(buf2);
@@ -409,38 +412,82 @@ int main(int argc, char *argv[])
 					if(atol(cmd(1))>0)
 					{
 				     text_len=atol(cmd(1));
-					input=(char*)realloc(input,text_len*sizeof(char));
-					if(input==NULL){
-		printf("ERROR:no memory\n");
-		exit(1);
-	}
-					from_file=(char*)realloc(from_file,text_len*sizeof(char));
-					if(from_file==NULL){
-		printf("ERROR:no memory\n");
-		exit(1);
-	}
-					used=(char*)realloc(used,text_len*sizeof(char));
-					if(used==NULL){
-		printf("ERROR:no memory\n");
-		exit(1);
-	}
-					buf=(char*)realloc(buf,text_len*sizeof(char));
-					if(buf==NULL){
-		printf("ERROR:no memory\n");
-		exit(1);
-	}
-					buf2=(char*)realloc(buf2,text_len*sizeof(char));
-					if(buf2==NULL){
-		printf("ERROR:no memory\n");
-		exit(1);
-	}
+					reuse_memory(input,char,text_len);
+					reuse_memory(readed_text,char,text_len);
+					reuse_memory(_default,char,text_len);
+					reuse_memory(buf,char,text_len);
+					reuse_memory(buf2,char,text_len);
 					}
 					now+=1;
 				}
 			}
+			else if_command("check_ollama_and_install")
+			{
+				if(system("ollama --version")!=0)
+				{
+					#ifdef _WIN32
+					system("winget install Ollama.Ollama --accept-package-agreements --accept-source-agreements");
+					#else
+					system("curl -fsSL https://ollama.com/install.sh | sudo sh");
+					#endif
+				}
+			}
+			else if_command("remove")
+			{
+				if(cmd(1)!=NULL)
+				{
+					remove(cmd(1));
+					now+=1;
+				}
+			}
+			else if_command("memory_helper")
+			{
+				if(memory_helper==0){
+					printf("memory_helper:on\n");
+					memory_helper=1;
+				}else
+				{
+					memory_helper=0;
+				    printf("memory_helper:off\n");
+				}
+			}
 			else
 			{
-				printf("unknown command!!\n");
+				printf("ERROR:unknown command!!\n");
+			}
+			if(memory_helper==1)
+			{
+				if(strlen(buf)>=(text_len/2) || strlen(buf2)>=(text_len/2) || strlen(input)>=(text_len/2) || strlen(_default)>=(text_len/2) || strlen(readed_text)>=(text_len/2))
+				{
+					text_len*=2;
+					reuse_memory(input,char,text_len);
+					reuse_memory(readed_text,char,text_len);
+					reuse_memory(_default,char,text_len);
+					reuse_memory(buf,char,text_len);
+					reuse_memory(buf2,char,text_len);
+				}else{
+					if(text_len > TEXT_LEN)
+					{
+					text_len/=2;
+					reuse_memory(input,char,text_len);
+					if(strcmp(readed_text,"")!=0)
+					{
+					reuse_memory(readed_text,char,text_len);
+					}
+					if(strcmp(_default,"")!=0)
+					{
+					reuse_memory(_default,char,text_len);
+					}
+					if(strcmp(buf,"")!=0)
+					{
+					reuse_memory(buf,char,text_len);
+					}
+					if(strcmp(buf2,"")!=0)
+					{
+					reuse_memory(buf2,char,text_len);
+					}
+					}
+				}
 			}
 		}
 	}
