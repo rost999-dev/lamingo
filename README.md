@@ -37,7 +37,7 @@ or
 Inside the program, type help and press Enter:
 
 ```text
-lamingo]}>> help
+lamingo]}>> help;-
 ```
 
 It will display a list of all available commands, their arguments, and descriptions.
