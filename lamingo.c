@@ -11,6 +11,7 @@
 #define check(a) do { if (cmd(a)) { now += (a); if_command("$default") cmd(0) = _default; if_command("$readed_text") cmd(0) = readed_text; now -= (a); } } while (0)
 #define check_size_file(file) do {fseek(file,0,SEEK_END);file_size=ftell(file);fseek(file,0,SEEK_SET); if(file_size<(text_len-1)){;}else{printf("ERROR:no memory for this file\n");fclose(file);exit(1);}} while(0)
 #define reuse_memory(var,type,size) do {var=(type*)realloc(var,(size)*sizeof(type));if(var==NULL){printf("ERROR:no memory\n");exit(1);}} while(0)
+#define if_flag(a) if(strcmp(argv[flags],a)==0)
 #ifdef _WIN32
 #include <windows.h>
 #define init_text() do { SetConsoleOutputCP(CP_UTF8);SetConsoleCP(CP_UTF8); } while(0)
@@ -24,6 +25,47 @@
 /* LAMINGO */
 int main(int argc, char *argv[])
 {
+   char *help[] = {
+    "lamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\n",
+    "list - show all installed Ollama models (ollama list).\n",
+    "install <model> - download a model from the Ollama registry (ollama pull).\n",
+    "delete <model> - remove an installed model (ollama rm).\n",
+    "start <model> - run a model in interactive mode (ollama run).\n",
+    "ask <model> <prompt> - send a one-time prompt to the model and print the answer.\n",
+    "tell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\n",
+    "set_default <value> - set the $default variable, _default in later commands.\n",
+    "read_file <file> - read a file into the $readed_text variable.\n",
+    "sh <command> - execute an arbitrary shell command.\n",
+    "help <command> - print info about this command\n",
+    "start_chat <name> <first_message> - create a new chat file <name>.lam_chat with the run_shell prompt and the first user message.\n",
+    "chat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\n",
+    "print_chat <name> - print the full contents of the chat file <name>.lam_chat.\n",
+    "print <text> - print text in console\n",
+    "read - get input and save it in $readed_text\n",
+    "load <model> <file> - load file in model and ask him (WARNING: can not work on windows because ollama devs have released stdin bug, please use read_file)\n",
+    "exit - exit the program\n",
+    "is_running - show you a running models\n",
+    "show <model> - show full info about model\n",
+    "stop <model> - stop running model\n",
+    "rename <model> <name> - copy and rename model\n",
+    "check_ollama - check an ollama app and break the script if run_shell dont have it\n",
+    "test <shell script> - if shell script dont work it break the script\n",
+    "run - open ollama\n",
+    "# - the comment skips the code use # to close\n",
+    "log <text> - print text without new line\n",
+    "set_memory <size> - set memory size\n",
+    "check_ollama_and_install - check ollama and if not installed, install it (WARNING: need curl in linux or winget in windows)\n",
+    "remove <file> - delete the file\n",
+    "memory_helper - auto memory on/off\n",
+    "$default - set by set_default.\n",
+    "$readed_text - set by read_file, substituted the same way.\n",
+    "-repl - flag use a repl not file (use the first)\n",
+    "-kill - flag  if you create a error it end you program\n",
+    "-memory_helper - flag turn on memeory_helper\n",
+    "-set_default <text> - flag set default\n",
+    "-set_readed_text <text> - flag set readed_text\n",
+    "-set_memory <number> - flag set memory\n"
+};
 	init_text();
 	FILE *f;
 	FILE *f2;
@@ -34,12 +76,16 @@ int main(int argc, char *argv[])
 	char *command[TEXT_LEN];
 	char *buf;
 	char *buf2;
+	long int flags;
+	int kill;
 	long int counter;
 	long int now;
 	long int comment;
 	long int file_size;
 	int memory_helper;
 	text_len=TEXT_LEN;
+	kill=0;
+	flags=0;
 	printf("LAMINGO by rost999-dev\n");
 	input = (char *)malloc(text_len * sizeof(char));
 	file_size=0;
@@ -74,13 +120,58 @@ int main(int argc, char *argv[])
 	}
 	readed_text[0] = '\0';
 	memset(command, 0, sizeof(command));
+	/* flags */
+	for(flags=2;flags<argc;flags+=1)
+	{
+		if(argv[flags]!=NULL)
+		{
+			if_flag("-kill")
+			{
+				kill=1;
+			}
+			else if_flag("-memory_helper")
+			{
+				memory_helper=1;
+			}
+			else if_flag("-set_default")
+			{
+				if(argv[flags+1]!=NULL)
+				{
+					strcpy(_default,argv[flags+1]);
+					flags+=1;
+				}
+			}
+			else if_flag("-set_readed_text")
+			{
+				if(argv[flags+1]!=NULL)
+				{
+					strcpy(readed_text,argv[flags+1]);
+					flags+=1;
+				}
+			}
+			else if_flag("-set_memory")
+			{
+				if(argv[flags+1]!=NULL)
+				{
+					text_len=atol(argv[flags+1]);
+					reuse_memory(_default,char,text_len);
+					reuse_memory(readed_text,char,text_len);
+					reuse_memory(input,char,text_len);
+					reuse_memory(buf,char,text_len);
+					reuse_memory(buf2,char,text_len);
+					flags+=1;
+				}
+			}
+			
+		}
+	}
 	while (1)
 	{
 		now = 0;
 		counter = 0;
 		printf("lamingo]}>>");
 		fflush(stdout);
-		if (argc >= 2)
+		if (argc >= 2 && strcmp(argv[1],"-repl")!=0)
 		{
 			f2 = fopen(argv[1], "r");
 			if (f2 != NULL)
@@ -96,6 +187,7 @@ int main(int argc, char *argv[])
 				buf[0] = '\0';
 				argc = 1;
 			}
+			
 		}
 		else
 		{
@@ -295,7 +387,18 @@ int main(int argc, char *argv[])
 			}
 			else if_command("help")
 			{
-				printf("LAMINGO commands:\n\nlamingo_init - start the Ollama server in the background (Windows: start /b, Linux: &).\nlist - show all installed Ollama models (ollama list).\ninstall <model> - download a model from the Ollama registry (ollama pull).\ndelete <model> - remove an installed model (ollama rm).\nstart <model> - run a model in interactive mode (ollama run).\nask <model> <prompt> - send a one-time prompt to the model and print the answer.\ntell <model> <prompt> <file> - send a prompt to the model and save the answer to a file.\nset_default <value> - set the $default variable, _default in later commands.\nread_file <file> - read a file into the $readed_text variable.\nsh <command> - execute an arbitrary shell command.\nstart_chat <name> <first_message> - create a new chat file <name>.lam_chat with the run_shell prompt and the first user message.\nchat <name> <model> <message> - append the user message to the chat, call the model with the full history, and write the answer after 'assistant:'.\nprint_chat <name> - print the full contents of the chat file <name>.lam_chat.\nprint <text> - print text in console\nread - get input and save it in $readed_text\nload <model> <file> - load file in model and ask him(WARNING:can not work on windows beacouse ollama devs have released stdin bug,please use read_file )\nexit - exit the program\nis_running - show you a running models\nshow <model> - show full info about model\nstop <model> - stop running model\nrename <model> <name> - copy and rename model\ncheck_ollama - check an ollama app and break the script if run_shell dont have it\ntest <shell script> -if shell script dont work it break the script\nrun - open ollama\n# - the comment skips the code use # to close\nlog <text> - print text without new line\nset_memory <size> - set memory size\ncheck_ollama_and_install - check ollama and if not installed , install it(WARNING:need curl in linux or winget in windows)\nremove <file> - delete the file\nmemory_helper - auto memory on/off\n\nVariables:\n$default - set by set_default.\n$readed_text - set by read_file, substituted the same way.\n\nNotes:\n- Commands are separated by ';' (semicolon), so a single line can contain a whole pipeline.\n- A script file passed as argv[1] is read line by line; each newline becomes ';'.\n- Chat messages use 'user:' and 'assistant:' prefixes to mark who said what.\n");
+				if(cmd(1)!=NULL)
+				{
+					
+					for(flags=0;flags<(sizeof(help)/sizeof(help[0]));flags+=1)
+					{
+						if(strstr(help[flags],cmd(1)))
+						{
+							printf("%s",help[flags]);
+						}
+					}
+				}
+					
 			}
 			else if_command("print"){
 				if(cmd(1)!=NULL){
@@ -366,7 +469,7 @@ int main(int argc, char *argv[])
 			else if_command("check_ollama")
 			{
 				if(system("ollama --version")!=0){
-					break;
+					exit(1);
 				}
 			}
 			else if_command("test")
@@ -377,7 +480,7 @@ int main(int argc, char *argv[])
 				if(system(cmd(1))!=0)
 				{
 					now+=1;
-					break;
+					exit(1);
 				}
 				now+=1;
 				}
@@ -454,6 +557,10 @@ int main(int argc, char *argv[])
 			else
 			{
 				printf("ERROR:unknown command!!\n");
+				if(kill==1)
+				{
+					exit(1);
+				}
 			}
 			if(memory_helper==1)
 			{
