@@ -560,9 +560,10 @@ int main(int argc, char *argv[])
 				
 				if(cmd(1)!=NULL && cmd(2)!=NULL)
 				{
+					sprintf(buf2,"%s.lam_chat",cmd(1));
 					check(1);
 					check(2);
-					f = fopen(cmd(1),"a");
+					f = fopen(buf2,"a");
 					if(f!=NULL)
 					{
 						fprintf(f,"assistant:%s\n",cmd(2));
