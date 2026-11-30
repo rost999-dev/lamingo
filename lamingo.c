@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
     "# - the comment skips the code use # to close\n",
     "log <text> - print text without new line\n",
     "set_memory <size> - set memory size\n",
-    "check_ollama_and_install - check ollama and if not installed, install it (WARNING: need curl in linux or winget in windows)\n",
+    "try_install - check ollama and if not installed, install it (WARNING: need curl in linux or winget in windows)\n",
     "remove <file> - delete the file\n",
     "memory_helper - auto memory on/off\n",
     "$default - set by set_default.\n",
@@ -64,7 +64,8 @@ int main(int argc, char *argv[])
     "-memory_helper - flag turn on memeory_helper\n",
     "-set_default <text> - flag set default\n",
     "-set_readed_text <text> - flag set readed_text\n",
-    "-set_memory <number> - flag set memory\n"
+    "-set_memory <number> - flag set memory\n",
+    "insert_to_chat <chat> <text> - as assistant\n"
 };
 	init_text();
 	FILE *f;
@@ -161,8 +162,7 @@ int main(int argc, char *argv[])
 					reuse_memory(buf2,char,text_len);
 					flags+=1;
 				}
-			}
-			
+			}	
 		}
 	}
 	while (1)
@@ -398,7 +398,7 @@ int main(int argc, char *argv[])
 						}
 					}
 				}
-					
+				now+=1;	
 			}
 			else if_command("print"){
 				if(cmd(1)!=NULL){
@@ -524,7 +524,7 @@ int main(int argc, char *argv[])
 					now+=1;
 				}
 			}
-			else if_command("check_ollama_and_install")
+			else if_command("try_install")
 			{
 				if(system("ollama --version")!=0)
 				{
@@ -539,6 +539,7 @@ int main(int argc, char *argv[])
 			{
 				if(cmd(1)!=NULL)
 				{
+					check(1);
 					remove(cmd(1));
 					now+=1;
 				}
@@ -552,6 +553,22 @@ int main(int argc, char *argv[])
 				{
 					memory_helper=0;
 				    printf("memory_helper:off\n");
+				}
+			}
+			else if_command("insert_to_chat")
+			{
+				
+				if(cmd(1)!=NULL && cmd(2)!=NULL)
+				{
+					check(1);
+					check(2);
+					f = fopen(cmd(1),"a");
+					if(f!=NULL)
+					{
+						fprintf(f,"assistant:%s\n",cmd(2));
+						fclose(f);
+					}
+					now+=2;
 				}
 			}
 			else
