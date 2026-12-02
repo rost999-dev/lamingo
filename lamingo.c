@@ -65,7 +65,8 @@ int main(int argc, char *argv[])
     "-set_default <text> - flag set default\n",
     "-set_readed_text <text> - flag set readed_text\n",
     "-set_memory <number> - flag set memory\n",
-    "insert_to_chat <chat> <text> - as assistant\n"
+    "insert_to_chat <chat> <text> - as assistant\n",
+    "add_to_readed_text <text> - add text to $readed_text\n"
 };
 	init_text();
 	FILE *f;
@@ -570,6 +571,22 @@ int main(int argc, char *argv[])
 						fclose(f);
 					}
 					now+=2;
+				}
+			}
+			else if_command("add_to_readed_text")
+			{
+				if(cmd(1)!=NULL)
+				{
+					check(1);
+					if((strlen(readed_text)+strlen(cmd(1))) < text_len )
+					{
+						strcat(readed_text,cmd(1));
+						now+=1;
+					}
+					else
+					{
+						printf("ERROR:no memory to add the text\n");
+					}
 				}
 			}
 			else
