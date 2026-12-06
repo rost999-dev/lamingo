@@ -66,7 +66,9 @@ int main(int argc, char *argv[])
     "-set_readed_text <text> - flag set readed_text\n",
     "-set_memory <number> - flag set memory\n",
     "insert_to_chat <chat> <text> - as assistant\n",
-    "add_to_readed_text <text> - add text to $readed_text\n"
+    "add_to_readed_text <text> - add text to $readed_text\n",
+    "clear - clear the console\n",
+    "screen_update - update output in console \n"
 };
 	init_text();
 	FILE *f;
@@ -589,6 +591,19 @@ int main(int argc, char *argv[])
 					}
 				}
 			}
+			else if_command("clear")
+					{
+						#ifdef _WIN32
+						system("cls");
+						#else
+						system("clear");
+						#endif
+					}
+				else if_command("screen_update")
+				{
+					fflush(stdout);
+				}
+				
 			else
 			{
 				printf("ERROR:unknown command!!\n");
