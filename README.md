@@ -1,4 +1,4 @@
-#lamingo
+lamingo
 
 lamingo is a lightweight command-line DSL (domain-specific language) for interacting with local AI models via Ollama.
 
