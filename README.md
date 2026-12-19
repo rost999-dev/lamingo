@@ -1,26 +1,24 @@
-# lamingo
+#lamingo
 
-🦩 LAMINGO
+lamingo is a lightweight command-line DSL (domain-specific language) for interacting with local AI models via Ollama.
 
-LAMINGO is a lightweight command-line interface (DSL) wrapper for working with local AI models via Ollama.
+It extends the standard shell with space-separated command pipelines, variables, block commands, and a custom script format (.lam). With lamingo you can ask an AI to write code, save it to a file, read it back into a variable, and execute it — all in a single script or command line, without restarting the program or manually copying text.
 
-It adds pipelines (via ;), variables, and ready-to-use commands for AI interaction to a standard shell. With LAMINGO, you can ask an AI to write code, save it to a file, read that file, and execute it—all in a single line without restarting the program or manually copying text.
+Ollama is an optional dependency. Without it, lamingo still works as a basic command processor.
 
-Ollama is an optional dependency. Without it, LAMINGO functions as a standard shell wrapper.
+How to build
 
-🛠️ How to Compile
-
-You need a C compiler (e.g., gcc or clang).
+You need a C compiler (e.g. gcc or clang). The project targets C89.
 
 ```bash
 gcc lamingo.c -o lamingo
 ```
 
-(On Windows, you can use mingw or tcc)
+On Windows you can use MinGW or TCC.
 
-🚀 How to Run
+How to run
 
-Run the compiled executable. To execute a script, pass the filename as an argument:
+Run the compiled executable. To execute a .lam script, pass the filename as an argument:
 
 ```bash
 ./lamingo
@@ -32,43 +30,53 @@ or
 ./lamingo script.lam
 ```
 
-❓ How to View Help
+Additional launch flags:
 
-Inside the program, type help and press Enter:
+· -Clear — disable banner and prompt output
+· -Memory <size> — set buffer size
+· -Join <separator> — set the token separator used when joining arguments
+· -Run <file> — execute a .lam script
 
-```text
-lamingo]}>> help;-
-```
+What it is
 
-It will display a list of all available commands, their arguments, and descriptions.
+lamingo is a mini automation language built on top of Ollama.
 
-🦁 What is this thing
+Instead of typing long terminal commands, you write commands separated by spaces, using block markers for multi-word arguments.
 
-LAMINGO is a mini automation language on top of Ollama.
-
-Instead of typing long commands in the terminal, you write them on a single line separated by ;.
-
-Example pipeline:
+Example script (example.lam):
 
 ```text
-tell;llama3;write a shell script to clean the folder;clean.sh;
-read_file;clean.sh;
-sh;$readed_text
+AUTO-START
+START
+INIT
+INSTALL llama3
+ASK llama3 write a short poem about atoms ASK-END ASK-IN poem.txt
+OPEN poem.txt
+PRINT $TEXT
+REMOVE llama3
+EXIT
 ```
 
 What happens here:
 
-1. tell asks llama3 to write a script and saves the response to clean.sh.
-2. read_file reads clean.sh and stores the text in the $readed_text variable.
-3. sh takes the text from $readed_text and executes it in the system.
+· AUTO-START checks whether Ollama is installed and installs it if missing.
+· START verifies Ollama is available.
+· INIT starts the Ollama server in the background.
+· INSTALL llama3 downloads the model.
+· ASK ... ASK-END ASK-IN poem.txt sends a prompt to the model and writes the answer to poem.txt.
+· OPEN poem.txt reads the file into the $TEXT variable.
+· PRINT $TEXT prints the contents of the variable.
+· REMOVE llama3 removes the model.
+· EXIT terminates the program.
 
-Key Features:
+Key features:
 
-· Command pipelines using ;.
-· Variables: $default (default model) and $readed_text (file contents).
-· Model management (install, delete, list).
-· Persistent chat history (start_chat, chat).
+· Space-separated command pipelines with block terminators (ASK-END, SHELL-END, WRITE-IN, WRITE-INTO).
+· Variables: $TEXT (file contents), $DEFAULT (default value), $NONE (space), $NULL (empty), $END-LINE (newline).
+· Model management (install, remove, list, stop, top).
+· Script files with the .lam extension.
+· File reading and writing (OPEN, WRITE).
+· Configurable token joining via SET_JOIN and the -Join flag.
+· Cross-platform support (Windows and Unix) with a single C89 codebase.
 
----
-
-(Author: rost999-dev. License: MIT)
+Author: rost999-dev. License: MIT.
