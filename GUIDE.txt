@@ -1,0 +1,196 @@
+# lamingo
+
+`lamingo` is a tiny command language that runs on top of `ollama`.
+You write short scripts — a few lines each — and `lamingo` does the
+boring work for you: it installs a model, asks it a question, saves
+the answer to a file, swaps the model for another one, reads the
+answer back and hands it to the second model to check. One script,
+two models, one answer you can actually keep.
+
+It is a personal tool. You run it yourself, in your own terminal,
+with your own files. Nothing between you and the command you wrote.
+
+## What you get
+
+A single executable. No config file, no dependencies besides
+`ollama`. You write a script, you hand it to `lamingo`, it does the
+steps in order and exits.
+
+```bash
+gcc -o lamingo lamingo.c
+lamingo -Run my_script.txt
+```
+
+## The four flags
+
+You can change four things before the script starts. Nothing else.
+
+- `-Clear` — start without the logo.
+- `-Memory N` — give the interpreter a bigger scratchpad, `N` bytes
+  instead of the small default. Use it when your script has long
+  prompts or reads a big file. Put it **before** `-Run`, or it is
+  applied too late.
+- `-Join S` — the string that glues words together when a command
+  takes several words. Default: one space. Use a newline when you
+  want one command per line.
+- `-Run F` — read commands from file `F` instead of the keyboard;
+  quit when the file is done.
+
+## The commands, in plain words
+
+**Getting ollama ready.** `AUTO-START` installs ollama if it is
+missing. `START` checks it is there. `INIT` starts the background
+server. You run these once at the top of a script, in that order.
+
+**Models.** `INSTALL name` downloads a model. `REMOVE name` deletes
+it. `STOP name` stops a running one. `LIST` shows what you have.
+`TOP` shows what is loaded right now. `RUN` drops you into the plain
+ollama shell. `MODEL name` runs a model interactively.
+
+**Asking.** `ASK model your question here ASK-END` sends the
+question to the model and prints the answer. Add `ASK-IN file` to
+save the answer into a file instead of the screen. Add `ASK-INTO
+file` to add it to the end of a file that already exists.
+
+**Reading and writing files.** `OPEN file` loads a file so the next
+command can use its contents as text. `READ` takes one line from the
+keyboard. `WRITE words ... WRITE-IN file` puts the words into a file,
+replacing what was there. `WRITE words ... WRITE-INTO file` adds the
+words to the end.
+
+**Shell.** `SHELL your command here SHELL-END` runs the command in
+your system shell. Several words are glued with the join string, so
+with `-Join` set to a newline you can write one shell command per
+line between `SHELL` and `SHELL-END`.
+
+**Keeping a value.** `SET words ...` stores the words. `ADD words
+...` tacks more words onto what you stored. `APPEND words ...` does
+the same but puts the join string in front first.
+
+**Printing.** `PRINT` prints with a newline, `LOG` without, `ECHO`
+with a trailing space.
+
+**Leaving.** `EXIT` quits. `MEMORY N` and `SET_JOIN S` do the same
+as the two flags, but from inside a script.
+
+## The five shortcuts inside a command
+
+A few names inside a command argument stand for something else when
+the command runs:
+
+- `$TEXT` — the text you last loaded with `OPEN` or `READ`.
+- `$DEFAULT` — what you last stored with `SET` / `ADD` / `APPEND`.
+- `$NONE` — one space.
+- `$NULL` — nothing at all.
+- `$END-LINE` — a line break.
+
+That is the whole list. There is nothing else to remember.
+
+## A real script, what it does, why each line is there
+
+```
+AUTO-START
+START
+INIT
+INSTALL llama3
+ASK llama3 WHAT IS AN ATOM ? ASK-END ASK-IN message.txt
+REMOVE llama3
+INSTALL qwen2.5:1.5b
+OPEN message.txt
+ASK qwen2.5:1.5b $TEXT - re-check the statement ASK-END
+REMOVE qwen2.5:1.5b
+SHELL rm message.txt SHELL-END
+EXIT
+```
+
+Line by line, in words a person reads:
+
+1. Make sure ollama is on the machine. If not, install it.
+2. Check it answers.
+3. Start its background server.
+4. Download `llama3`.
+5. Ask `llama3` what an atom is. Do not print the answer — put it
+   into `message.txt`.
+6. You are done with `llama3`, delete it so it does not sit around.
+7. Download the second model, `qwen2.5:1.5b`.
+8. Load `message.txt` — the first model's answer — so the next
+   command can use it as text.
+9. Ask `qwen2.5:1.5b` to re-check the statement. The `$TEXT`
+   shortcut is the file you just loaded, so the second model gets
+   the first model's answer inside its prompt.
+10. Done with the second model, delete it.
+11. Delete the file the first answer was saved in.
+12. Quit.
+
+Run it like this:
+
+```bash
+lamingo -Memory 65536 -Run chain.txt
+```
+
+`-Memory` first, `-Run` second. The order matters: a flag after
+`-Run` is applied after the file has already been read.
+
+Three things worth knowing about this script, stated plainly:
+
+- `OPEN message.txt` loads the file; the next `$TEXT` is that file.
+  That is the point of `OPEN`, not a side effect.
+- `ASK` without `ASK-IN` / `ASK-INTO` writes to the screen, not to
+  a file. If you want a file, say which one.
+- `SHELL rm message.txt` removes the file. If the file is not where
+  you think it is, the shell command simply does nothing. No error
+  is raised.
+
+## When to raise `-Memory`
+
+The interpreter keeps a scratchpad. The default is small — enough
+for a short prompt and a short file. Raise it in three cases:
+
+- your `ASK` prompt is more than a couple of lines;
+- you `OPEN` a file bigger than a couple of kilobytes — the tail of
+  a file larger than the scratchpad is cut off silently;
+- your script file itself is longer than the scratchpad, because the
+  whole script is read into it first.
+
+In all three cases the fix is the same: `-Memory` with a bigger
+number, placed before `-Run`. No other knob exists for this.
+
+## What this tool is not
+
+It is not a sandbox. It runs the exact command you wrote, in your
+shell, with your permissions. It does not check what you typed and
+does not stop you. It is for your own commands on your own machine —
+not for running scripts somebody else handed you, and not for
+feeding it files you have not looked at.
+
+It is not a guard against long input either. A prompt or a file
+bigger than the scratchpad is not refused; it is cut off. You decide
+the size with `-Memory`. The tool will not decide for you.
+
+## One worked example of the join flag
+
+You want a shell block with two real lines, not one glued line. Set
+the join string to a newline and write one command per line:
+
+```bash
+lamingo -Join '\n' -Run two_commands.txt
+```
+
+```
+SHELL
+pwd
+ls -la
+SHELL-END
+EXIT
+```
+
+Without the newline join the two lines would be glued into one
+command with a space, and the shell would try to run `pwd ls -la` as
+a single line. With it, you get two commands, two results.
+
+## Where to start
+
+Copy the example script, save it as `chain.txt`, run it once with
+`-Memory 65536 -Run chain.txt`. Read the output. Then change the
+question and the model names to yours. That is the whole learning
+curve — there is nothing else to learn.
