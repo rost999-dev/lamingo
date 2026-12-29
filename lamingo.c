@@ -13,11 +13,12 @@
 #define split(var,text,token,counter) var[counter]=strtok(text,token);counter+=1;while((var[counter]=strtok(NULL,token))){ counter+=1; }
 #define check(var) ( (var) != NULL )
 #define not_check(var) ( (var) == NULL )
-#define var_check(a) do { if(strcmp(a,"$TEXT")==0){a=app->text;}else if(strcmp(a,"$DEFAULT")==0){a=app->_default;}else if(strcmp(a,"$NONE")==0){a=" ";}else if(strcmp(a,"$NULL")==0){a="";}else if(strcmp(a,"$END-LINE")==0){a="\n";} }while(0)
+#define var_check(a) do { if(strcmp(a,"$TEXT")==0){a=app->text;}else if(strcmp(a,"$DEFAULT")==0){a=app->_default;}else if(strcmp(a,"$NONE")==0){a=" ";}else if(strcmp(a,"$NULL")==0){a="";}else if(strcmp(a,"$END-LINE")==0){a="\n";} else if(strcmp(a,"$SYSTEM")==0){a=app->system;} else if(strcmp(a,"$JOIN")==0){a=app->join;}}while(0)
 #define init_file_check() num file_size;
 #define check_size_file(file,len) do {fseek(file,0,SEEK_END);file_size=ftell(file);fseek(file,0,SEEK_SET); if(file_size<(len-1)){;}else{printf("ERROR:no memory for this file\n");fclose(file);exit(1);}} while(0)
 /* func counter */
 #define func_counter (long int)(((sizeof(script))/(sizeof(script[0]))))
+
 typedef struct
 {
 	char system[4];
@@ -32,12 +33,32 @@ typedef struct
 	int clear;
 	char *join;
 	num func_now;
+	int safe_mode;
 	FILE *file;
+	int killer;
+	char *killer_list[len];
+	num killer_list_counter;
+	num killer_counter;
 } SYSTEM;
 typedef struct {
 	char *name;
 	void (*func)(SYSTEM *app);
 }FUNC;
+void clear_text(char *text)
+{
+	char *read=text;
+		while(*read)
+		{
+		if (*read == '"' || *read == '\'' || *read == '\\' || *read == ';' || *read == '&' || *read == '|' || *read == '$' || *read == '>' || *read == '<')
+		{
+			*read=' ';
+		}else
+		{
+			*read = *read;
+		}
+		read+=1;
+	}
+}
 /* func to scripts */
 void cmd_run(SYSTEM *app)
 {
@@ -73,8 +94,24 @@ void cmd_echo(SYSTEM *app)
 }
 void cmd_exit(SYSTEM *app)
 {
-	(void)app;
+	if(app->killer==1)
+	{
+		for(app->killer_counter=0;app->killer_counter<app->killer_list_counter;app->killer_counter+=1)
+		{
+			if(app->safe_mode==1)
+			{
+				clear_text(app->killer_list[app->killer_counter]);
+			}
+			sprintf(app->text,"ollama rm \"%s\"",app->killer_list[app->killer_counter]);
+			system(app->text);
+			free(app->killer_list[app->killer_counter]);
+		}
+	}
 	exit(0);
+}
+void cmd_killer(SYSTEM *app)
+{
+	app->killer=1;
 }
 void cmd_shell(SYSTEM *app)
 {
@@ -107,11 +144,30 @@ void cmd_install(SYSTEM *app)
 	if (check(app->command[app->now+1]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
 		sprintf(buf,"ollama pull \"%s\"",app->command[app->now+1]);
 		system(buf);
+		if(app->killer==1)
+		{
+			init(app->killer_list[app->killer_list_counter],char,(strlen(app->command[app->now+1])+1));
+			strcpy(app->killer_list[app->killer_list_counter],app->command[app->now+1]);
+			app->killer_list_counter+=1;
+		}
 		app->now+=1;
 	}
 	free(buf);
+}
+void cmd_delete(SYSTEM *app)
+{
+	if(check(app->command[app->now+1]))
+	{
+		var_check(app->command[app->now+1]);
+		remove(app->command[app->now+1]);
+		app->now+=1;
+	}
 }
 void cmd_stop(SYSTEM *app)
 {
@@ -121,6 +177,10 @@ void cmd_stop(SYSTEM *app)
 	if (check(app->command[app->now+1]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
 		sprintf(buf,"ollama stop \"%s\"",app->command[app->now+1]);
 		system(buf);
 		app->now+=1;
@@ -135,11 +195,19 @@ void cmd_remove(SYSTEM *app)
 	if (check(app->command[app->now+1]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
 		sprintf(buf,"ollama rm \"%s\"",app->command[app->now+1]);
 		system(buf);
 		app->now+=1;
 	}
 	free(buf);
+}
+void cmd_safe(SYSTEM *app)
+{
+	app->safe_mode=1;
 }
 void cmd_write(SYSTEM *app)
 {
@@ -203,6 +271,10 @@ void cmd_model(SYSTEM *app)
 	if (check(app->command[app->now+1]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
 		sprintf(buf,"ollama run \"%s\"",app->command[app->now+1]);
 		system(buf);
 		app->now+=1;
@@ -252,10 +324,18 @@ void cmd_ask(SYSTEM *app)
 	if (check(app->command[app->now+1]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+			{
+				clear_text(app->command[app->now+1]);
+			}
 		sprintf(buf,"ollama run \"%s\" \"",app->command[app->now+1]);
 		while(check(app->command[app->now+counter]) && strcmp(app->command[app->now+counter],"ASK-END")!=0)
 		{
 			var_check(app->command[app->now+counter]);
+			if(app->safe_mode==1)
+			{
+				clear_text(app->command[app->now+counter]);
+			}
 			strcat(buf,app->command[app->now+counter]);
 			strcat(buf,app->join);
 			counter+=1;
@@ -264,6 +344,10 @@ void cmd_ask(SYSTEM *app)
 		if(check(app->command[app->now+(counter+1)]) && check(app->command[app->now+(counter+2)]) && strcmp(app->command[app->now+(counter+1)],"ASK-IN")==0)
 		{
 			var_check(app->command[app->now+(counter+2)]);
+			if(app->safe_mode==1)
+			{
+				clear_text(app->command[app->now+(counter+2)]);
+			}
 			strcat(buf,"> \"");
 			strcat(buf,app->command[app->now+(counter+2)]);
 			strcat(buf,"\"");
@@ -272,6 +356,10 @@ void cmd_ask(SYSTEM *app)
 		else if(check(app->command[app->now+(counter+1)]) && check(app->command[app->now+(counter+2)]) && strcmp(app->command[app->now+(counter+1)],"ASK-INTO")==0)
 		{
 			var_check(app->command[app->now+(counter+2)]);
+			if(app->safe_mode==1)
+			{
+				clear_text(app->command[app->now+(counter+2)]);
+			}
 			strcat(buf,">> \"");
 			strcat(buf,app->command[app->now+(counter+2)]);
 			strcat(buf,"\"");
@@ -290,7 +378,15 @@ void cmd_load(SYSTEM *app)
 	if(check(app->command[app->now+1]) && check(app->command[app->now+2]))
 	{
 		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
 		var_check(app->command[app->now+2]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+2]);
+		}
 		sprintf(buf,"ollama run \"%s\" < \"%s\"",app->command[app->now+1],app->command[app->now+2]);
 		system(buf);
 		app->now+=2;
@@ -383,6 +479,47 @@ void cmd_set_join(SYSTEM *app)
 		app->now+=1;
 	}
 }
+void cmd_skip(SYSTEM *app)
+{
+	num counter;
+	counter=1;
+	while(check(app->command[app->now + counter]) && strcmp(app->command[app->now + counter],"SKIP-END")!=0)
+	{
+		counter+=1;
+	}
+	app->now+=counter;
+}
+void cmd_jump(SYSTEM *app)
+{
+	if(check(app->command[app->now+1]))
+	{
+		app->now+=1;
+	}
+}
+void cmd_table(SYSTEM *app)
+{
+	char *buf;
+	if(check(app->command[app->now+1]))
+	{
+		init(buf,char,app->text_len);
+		buf[0]='\0';
+		var_check(app->command[app->now+1]);
+		if(app->safe_mode==1)
+		{
+			clear_text(app->command[app->now+1]);
+		}
+		sprintf(buf,"ollama list > \"%s\" ",app->command[app->now+1]);
+		system(buf);
+		app->now+=1;
+		free(buf);
+	}
+}
+void cmd_no_context_var(SYSTEM *app)
+{
+	var_check(app->command[app->now]);
+	app->func_now=0;
+	app->now-=1;
+}
 /* end */
 int main(int argc, char *argv[])
 {
@@ -415,16 +552,28 @@ int main(int argc, char *argv[])
 		{"SHELL",cmd_shell},
 		{"EXIT",cmd_exit},
 		{"WRITE",cmd_write},
-		{"SET_JOIN",cmd_set_join}
+		{"SET_JOIN",cmd_set_join},
+		{"SAFE_MODE",cmd_safe},
+		{"DELETE",cmd_delete},
+		{"KILLER",cmd_killer},
+		{"SKIP",cmd_skip},
+		{"JUMP",cmd_jump},
+		{"TABLE",cmd_table},
+		/* no context var */
+		{"$TEXT",cmd_no_context_var},
+		{"$DEFAULT",cmd_no_context_var},
+		{"$JOIN",cmd_no_context_var}
 	};
 	/* script end init */
 	
 	
 	/* init system */
 	SYSTEM app;
+	init_file_check();
 	app.text_len=len;
 	app.clear=0;
-	init_file_check();
+	app.safe_mode=0;
+	app.killer=0;
 	#ifdef _WIN32
 		strcpy(app.system,"win");
 	#else
@@ -442,6 +591,7 @@ int main(int argc, char *argv[])
 	app._default[0] = '\0';
 	init(app.join,char,2);
 	strcpy(app.join," ");
+	app.killer_list_counter=0;
 	/* end init */
 	
 	/* flags */
@@ -477,6 +627,30 @@ int main(int argc, char *argv[])
 			if(check(argv[app.flag_now+1]))
 			{
 				app.file=fopen(argv[app.flag_now+1],"r");
+				app.flag_now+=1;
+			}
+		}
+		else if(strcmp(argv[app.flag_now],"-Safe")==0)
+		{
+			app.safe_mode=1;
+		}
+		else if(strcmp(argv[app.flag_now],"-Killer")==0)
+		{
+			app.killer=1;
+		}
+		else if(strcmp(argv[app.flag_now],"-Text")==0)
+		{
+			if(check(argv[app.flag_now+1]))
+			{
+				strcpy(app.text,argv[app.flag_now+1]);
+				app.flag_now+=1;
+			}
+		}
+		else if(strcmp(argv[app.flag_now],"-Default")==0)
+		{
+			if(check(argv[app.flag_now+1]))
+			{
+				strcpy(app._default,argv[app.flag_now+1]);
 				app.flag_now+=1;
 			}
 		}
@@ -551,8 +725,22 @@ int main(int argc, char *argv[])
 			fclose(app.file);
 			exit(0);
 		}
+		if(app.killer==1)
+	{
+		for(app.killer_counter=0;app.killer_counter<app.killer_list_counter;app.killer_counter+=1)
+		{
+			if(app.safe_mode==1)
+			{
+				clear_text(app.killer_list[app.killer_counter]);
+			}
+			sprintf(app.text,"ollama rm \"%s\"",app.killer_list[app.killer_counter]);
+			system(app.text);
+			free(app.killer_list[app.killer_counter]);
+		}
+	}
 	}
 	/* end loop */
+	
 	
 	/* end */
 	return 0;
