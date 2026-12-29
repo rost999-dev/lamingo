@@ -60,7 +60,7 @@
 
 `MEMORY(command) <Size>` — resize the scratchpad from inside a script, same as -Memory { use: `MEMORY 65536` }
 
-`SET_JOIN(command) <String>` — change the join string from inside a script { use: `SET_JOIN $'\n'` }
+`SET_JOIN(command) <String>` — change the join string from inside a script { use: `SET_JOIN '\n'` }
 
 `START(command)` — `ollama --version`, exit(1) if it fails { use: `START` }
 
@@ -88,7 +88,7 @@ When the command list ends — not only on EXIT — killer runs on its own: ever
 
 `-Memory <Size>` — bigger scratchpad; must come before -Run to affect the script read { use: `./lamingo -Memory 65536 -Run script.txt` }
 
-`-Join <String>` — join string for multi-word commands { use: `./lamingo -Join $'\n' -Run script.txt` }
+`-Join <String>` — join string for multi-word commands { use: `./lamingo -Join '\n' -Run script.txt` }
 
 `-Run <File>` — read commands from file, quit after it { use: `./lamingo -Run script.txt` }
 
